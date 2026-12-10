@@ -8,6 +8,26 @@ An Android chat app that runs LLMs/VLMs **entirely on the phone**, built on Qual
 
 Models are **GGUF** files (Q4_0 is recommended for Hexagon NPU). After importing a model, you can switch between **NPU / GPU / CPU**.
 
+## Why this project
+
+It started from one concrete goal: **run the model on the phone itself, and make the phone the backend for OpenCode**.
+
+The developer's daily setup is OpenCode running inside a Linux environment (chroot / VM) on the phone, with inference ideally hitting the phone's Hexagon NPU directly. That gives this chain:
+
+```
+OpenCode (Linux environment on the phone)
+        │  http://127.0.0.1:18080/v1
+        ▼
+GenieX Chat (Android app, Hexagon NPU)
+        │
+        ▼
+Qwen3.5-9B Q4_0 (local GGUF)
+```
+
+The chroot shares the Android network namespace, so once the app listens on `0.0.0.0:18080`, the VM can simply call `127.0.0.1:18080` — no LAN, no port forwarding. The phone is both the editor host and the inference backend: effectively "OpenCode in a phone VM, wired to its own NPU".
+
+Origin: a fork of Qualcomm's official sample [qualcomm/ai-hub-apps · apps/geniex_chat_android](https://github.com/qualcomm/ai-hub-apps); see "Credits" below.
+
 ![architecture](docs/images/architecture.svg)
 
 ---

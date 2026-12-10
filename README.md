@@ -6,6 +6,26 @@
 
 模型文件使用 **GGUF**（推荐 `Q4_0`，Hexagon NPU 支持最好），通过 App 内的「添加模型」导入后，可在 **Hexagon NPU / Adreno GPU / CPU** 三种计算单元之间切换。
 
+## 项目由来
+
+这个项目起源于一个很具体的目标：**让手机自己跑模型，再把手机变成 OpenCode 的后端**。
+
+日常开发用的是跑在手机 Linux 环境（chroot / VM）里的 OpenCode，而模型推理希望直接吃手机的 Hexagon NPU。于是有了这条链路：
+
+```
+OpenCode（手机内的 Linux 环境）
+        │  http://127.0.0.1:18080/v1
+        ▼
+GenieX Chat（Android App，Hexagon NPU）
+        │
+        ▼
+Qwen3.5-9B Q4_0（本地 GGUF）
+```
+
+chroot 与 Android 共享网络命名空间，App 监听 `0.0.0.0:18080` 后，VM 内直接访问 `127.0.0.1:18080` 即可，不需要局域网、不需要端口转发。手机既是编辑器宿主，也是推理后端——可以理解为「手机版 VM 里的 OpenCode，接自己的 NPU」。
+
+项目来源：在高通官方示例 [qualcomm/ai-hub-apps · apps/geniex_chat_android](https://github.com/qualcomm/ai-hub-apps) 基础上二次开发，详见下文「代码来源与借鉴」。
+
 ![架构图](docs/images/architecture.svg)
 
 ![界面布局](docs/images/ui-layout.svg)
