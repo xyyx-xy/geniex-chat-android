@@ -1,0 +1,123 @@
+# GenieX Chat Android — Run Qwen3.5-9B locally on a Snapdragon phone, with an OpenAI-compatible API
+
+> Android on-device LLM · Snapdragon NPU (Hexagon) / Adreno GPU / CPU · GGUF Q4_0 · Qwen3.5-9B · OpenAI-compatible API · local inference backend
+
+[中文 README](README.md)
+
+An Android chat app that runs LLMs/VLMs **entirely on the phone**, built on Qualcomm's **GenieX SDK**. It turns the phone into a local inference backend that other tools can call over `POST /v1/chat/completions` (OpenAI-compatible).
+
+Models are **GGUF** files (Q4_0 is recommended for Hexagon NPU). After importing a model, you can switch between **NPU / GPU / CPU**.
+
+![architecture](docs/images/architecture.svg)
+
+---
+
+## Verified device & performance
+
+Everything below was tested on a single device:
+
+| Item | Value |
+|---|---|
+| Device | RedMagic 11 Pro+ (NX809J) |
+| SoC | Snapdragon 8 Elite Gen 5 (SM8850) |
+| OS | Android 16 (RedMagicOS 11) |
+| RAM | 24 GB |
+| Model | Qwen3.5-9B Q4_0 (~5.4 GB) |
+
+Same prompt, 128 generated tokens:
+
+| Backend | TTFT | Prefill | Decode |
+|---|---|---|---|
+| **Hexagon NPU** | **1.2 s** | **~730 tok/s** | **~12.5 tok/s** |
+| Adreno GPU | 8.7 s | 102 tok/s | 10.1 tok/s |
+| CPU | 20.2 s | 48.7 tok/s | 10.0 tok/s |
+
+NPU prefill is ~7× the GPU and ~15× the CPU. Decode is memory-bandwidth bound, so all three are close.
+
+---
+
+## Features
+
+- Local chat, text and images (VLM requires an `mmproj-*.gguf` next to the model)
+- Model management: add / delete / select GGUF files
+- NPU / GPU / CPU selection with automatic CPU fallback
+- OpenAI-compatible API:
+  - `GET /v1/models`
+  - `POST /v1/chat/completions` (`stream` on/off)
+  - OpenAI Vision format (`image_url` with base64 data URL)
+  - Up to 8 queued requests; generation is serialized (single llama.cpp context)
+- Foreground keep-alive service once a model is loaded
+- System monitor: CPU / GPU / NPU status, memory, temperatures
+- Benchmark: 3 rounds of TTFT / prefill / decode, JSON report saved to Downloads
+- Model settings: context length, threads, batch, GPU layers, samplers, stop words, sliding window, MTP speculative decoding
+- 5 VS Code-style themes (Dark+, Light+, Monokai, Solarized Dark, GitHub Dark), Chinese UI
+
+![ui](docs/images/ui-layout.svg)
+
+---
+
+## Build
+
+Requirements: JDK 17, Android SDK (compileSdk 34), Android NDK, Gradle 8/9.
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+export JAVA_HOME=/path/to/jdk17
+./gradlew assembleDebug
+```
+
+Output: `build/outputs/apk/debug/app-debug.apk`
+
+Notes for aarch64 Linux hosts:
+1. The SDK `aapt2` is x86_64-only; install the distro `aapt2` and set `android.aapt2FromMavenOverride=/usr/bin/aapt2`
+2. The official NDK ships x86_64 host tools only; the NDK toolchain must be shimmed with the system LLVM (see `docs/UPGRADING.md`)
+
+API listens on `0.0.0.0:18080`:
+
+```bash
+curl http://<phone-lan-ip>:18080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"local-model","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+---
+
+## Credits / based on
+
+1. **Qualcomm GenieX SDK** (`com.qualcomm.qti:geniex-android`) — llama.cpp / QAIRT runtimes, wrappers, model manager. BSD-3-Clause.
+2. **qualcomm/ai-hub-apps** — `apps/geniex_chat_android` sample: original chat UI, activity and generation flow. BSD-3-Clause.
+3. **llama.cpp** (bundled by GenieX) — GGUF inference, CPU/OpenCL/Hexagon backends. MIT.
+4. **Qualcomm QAIRT / QNN** (bundled by GenieX) — Hexagon NPU runtime.
+
+Original copyrights remain with Qualcomm Technologies, Inc. and the respective authors. This repository keeps the BSD-3-Clause license and notices; modifications are released under BSD-3-Clause.
+
+---
+
+## Changes vs. the upstream sample
+
+- Removed the model marketplace; models are imported from local GGUF via SAF
+- Fixed native crashes caused by passing a raw `.gguf` path (import through the model manager is required)
+- Added an OpenAI-compatible HTTP server (text + vision, streaming, request queue)
+- Added a foreground keep-alive service
+- Added system monitoring and benchmarking (TTFT / prefill / decode, JSON report)
+- Added VS Code-style themes and Chinese localization
+- Added model settings (context, threads, batch, GPU layers, samplers, stop words, sliding window, MTP)
+- Send button becomes Stop while generating; fixed a crash when clearing during generation
+- Refactor: `GenConfig` / `ModelStore` / `Monitor` / `ApiServer` / `ApiService` / `KeepAliveService`
+
+---
+
+## Known limitations
+
+- `arm64-v8a` only, `minSdk 31` (Android 12+)
+- NPU requires Snapdragon Hexagon (bundled kernels v73/v75/v79/v81/v85); other SoCs fall back to CPU
+- 9B Q4_0 with 64K context needs ~10–12 GB RAM; 8 GB devices will OOM
+- API generation is serialized; extra requests wait
+- No authentication/API keys — use on trusted networks only
+- Only verified on RedMagic 11 Pro+; other devices need testing
+
+---
+
+## Keywords
+
+Android local LLM, on-device inference, Snapdragon NPU, Hexagon HTP, Adreno GPU, llama.cpp Android, GGUF, Q4_0, Qwen3.5-9B, OpenAI-compatible API, local API server, phone as inference backend, RedMagic 11 Pro+, SM8850, Snapdragon 8 Elite Gen 5, GenieX, Qualcomm AI Hub

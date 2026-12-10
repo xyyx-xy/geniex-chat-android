@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="860" viewBox="0 0 420 860">
+  <rect width="420" height="860" fill="#0e0f12"/>
+  <text x="210" y="46" fill="#e6e6e9" font-family="sans-serif" font-size="17" text-anchor="middle">Qwen3.5-9B-Q4_0      ▾</text>
+  <g fill="#1f6feb">
+    <rect x="16" y="70" width="112" height="46" rx="23"/><rect x="138" y="70" width="112" height="46" rx="23"/>
+    <rect x="260" y="70" width="144" height="46" rx="23"/>
+    <rect x="16" y="128" width="96" height="46" rx="23"/><rect x="120" y="128" width="96" height="46" rx="23"/>
+    <rect x="224" y="128" width="96" height="46" rx="23"/><rect x="328" y="128" width="80" height="46" rx="23"/>
+  </g>
+  <g fill="#e6e6e9" font-family="sans-serif" font-size="13" text-anchor="middle">
+    <text x="72" y="99">添加模型</text><text x="194" y="99">加载</text><text x="332" y="99">外观</text>
+    <text x="64" y="157">压测</text><text x="168" y="157">API</text><text x="272" y="157">监控</text><text x="368" y="157">配置</text>
+  </g>
+  <rect x="300" y="210" width="90" height="42" rx="14" fill="#2d6cdf"/>
+  <text x="345" y="236" fill="#fff" font-family="sans-serif" font-size="14" text-anchor="middle">hi</text>
+  <rect x="20" y="270" width="300" height="150" rx="14" fill="#1a1b1f"/>
+  <text x="36" y="300" fill="#e6e6e9" font-family="sans-serif" font-size="13">Hello! How can I help you today?</text>
+  <text x="36" y="330" fill="#8b949e" font-family="sans-serif" font-size="11">TTFT: 1207 ms; Prompt Tokens: 13;</text>
+  <text x="36" y="348" fill="#8b949e" font-family="sans-serif" font-size="11">Prefilling Speed: 730.4 tok/s</text>
+  <text x="36" y="366" fill="#8b949e" font-family="sans-serif" font-size="11">Generated Tokens: 128; Decoding: 12.2 tok/s</text>
+  <rect x="0" y="650" width="420" height="210" fill="#15161a"/>
+  <text x="24" y="700" fill="#8b949e" font-family="sans-serif" font-size="15">输入内容…</text>
+  <text x="24" y="800" fill="#e6e6e9" font-family="sans-serif" font-size="14">hi</text>
+  <g stroke="#3a3c42" fill="none">
+    <rect x="180" y="760" width="70" height="40" rx="20"/><rect x="258" y="760" width="70" height="40" rx="20"/><rect x="336" y="760" width="70" height="40" rx="20"/>
+  </g>
+  <g fill="#e6e6e9" font-family="sans-serif" font-size="12" text-anchor="middle">
+    <text x="215" y="785">思考</text><text x="293" y="785">清空</text><text x="371" y="785">发送</text>
+  </g>
+  <text x="210" y="840" fill="#6e7681" font-family="sans-serif" font-size="10" text-anchor="middle">UI wireframe (实机截图见 Releases)</text>
+</svg>

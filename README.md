@@ -6,6 +6,12 @@
 
 模型文件使用 **GGUF**（推荐 `Q4_0`，Hexagon NPU 支持最好），通过 App 内的「添加模型」导入后，可在 **Hexagon NPU / Adreno GPU / CPU** 三种计算单元之间切换。
 
+![架构图](docs/images/architecture.svg)
+
+![界面布局](docs/images/ui-layout.svg)
+
+[English README](README_EN.md)
+
 ---
 
 ## 已验证设备与性能
