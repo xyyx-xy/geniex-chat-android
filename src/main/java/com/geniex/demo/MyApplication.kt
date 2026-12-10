@@ -20,6 +20,7 @@ class MyApplication : Application() {
             )
         }
         clearLegacyModelsDir()
+        runCatching { GenConfig.migrateContextSize(this) }
     }
 
     /** Writes the last uncaught exception to files/crash_last.txt for in-app display. */

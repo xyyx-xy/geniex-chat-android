@@ -18,8 +18,8 @@ android {
         applicationId 'com.geniex.demo'
         minSdk ANDROID_MIN_API
         targetSdk ANDROID_TARGET_API
-        versionCode 42
-        versionName '5.2'
+        versionCode 50
+        versionName '6.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

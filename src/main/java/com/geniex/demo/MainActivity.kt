@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity() {
         btnLoadModel = findViewById(R.id.btn_load_model)
         btnUnloadModel = findViewById(R.id.btn_unload_model)
         btnStop = findViewById(R.id.btn_stop)
-        findViewById<Button>(R.id.btn_my_models).setOnClickListener { showMyModelsDialog() }
+        findViewById<Button>(R.id.btn_my_models).setOnClickListener { showLogsDialog() }
         findViewById<Button>(R.id.btn_config).setOnClickListener { showConfigDialog() }
         etInput = findViewById(R.id.et_input)
         btnAddImage = findViewById(R.id.btn_add_image)
@@ -310,57 +310,29 @@ class MainActivity : AppCompatActivity() {
     /**
      * Step 1. initGenieXSdk environment
      */
-    private fun showMyModelsDialog() {
-        myModelsDialog.set(
-            AlertDialog.Builder(this)
-                .setTitle("我的模型")
-                .setMessage("加载中…")
-                .setNegativeButton("关闭", null)
-                .setPositiveButton("刷新") { _, _ -> refreshMyModelsDialog() }
-                .setNeutralButton("清除日志") { _, _ ->
-                    runCatching { File(filesDir, "crash_last.txt").delete() }
-                    refreshMyModelsDialog()
-                }
-                .create()
-        )
-        myModelsDialog.get()?.show()
-        refreshMyModelsDialog()
-    }
-
-    private fun refreshMyModelsDialog() {
-        val dlg = myModelsDialog.get() ?: return
-        if (!dlg.isShowing) return
-        modelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val items = modelList.toList()
-            val rows = items.map { m ->
-                val resolved = if (m.path.isNullOrBlank()) {
-                    runCatching { ModelManagerWrapper.getPaths(m.modelName)?.model_path }.getOrNull()
-                } else m.path
-                val size = resolved?.let { p -> runCatching { File(p).length() }.getOrDefault(0L) } ?: 0L
-                val mb = size / (1024.0 * 1024.0)
-                val sizeText = if (mb > 1024) String.format(Locale.US, "%.1fG", mb / 1024) else String.format(Locale.US, "%.0fM", mb)
-                "${m.displayName}  $sizeText"
-            }
-            runOnUiThread {
-                if (!dlg.isShowing) return@runOnUiThread
-                val text = StringBuilder()
-                if (rows.isEmpty()) {
-                    text.append("还没有扫描到模型，点「扫描模型」")
-                } else {
-                    text.append("共 ${rows.size} 个模型：\n\n")
-                    rows.forEach { text.append("• ").append(it).append('\n') }
-                }
-                val crash = runCatching {
-                    File(filesDir, "crash_last.txt").takeIf { it.exists() }?.readText()?.takeLast(2000)
-                }.getOrNull()
-                if (!crash.isNullOrBlank()) text.append("\n上次崩溃日志：\n").append(crash)
-                dlg.setMessage(text.toString())
-            }
+    private fun showLogsDialog() {
+        val text = TextView(this).apply {
+            this.text = LogBus.snapshot().ifBlank { "暂无日志" }
+            textSize = 11f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setPadding(30, 30, 30, 30)
+            setTextIsSelectable(true)
         }
+        val scroll = android.widget.ScrollView(this).apply { addView(text) }
+        AlertDialog.Builder(this)
+            .setTitle("日志（App + API）")
+            .setView(scroll)
+            .setPositiveButton("刷新") { _, _ -> text.text = LogBus.snapshot().ifBlank { "暂无日志" } }
+            .setNeutralButton("清空") { _, _ -> LogBus.clear(); text.text = "已清空" }
+            .setNegativeButton("关闭", null)
+            .show()
     }
 
-    private var lastCpuTotal = 0L
-    private var lastCpuIdle = 0L
+    private val pickModelLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) onModelPicked(uri)
+        }
+
 
     private fun startKeepAlive() {
         try {
@@ -374,9 +346,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun stopKeepAlive() {
         runCatching { stopService(Intent(this, KeepAliveService::class.java)) }
     }
+
 
     private fun lanIp(): String? {
         return runCatching {
@@ -389,6 +363,7 @@ class MainActivity : AppCompatActivity() {
                 ?.hostAddress
         }.getOrNull()
     }
+
 
     private fun showApiDialog() {
         val prefs = getSharedPreferences("geniex_api", MODE_PRIVATE)
@@ -431,6 +406,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+
     private fun startApiService(port: Int) {
         if (!LlmRuntime.ready) {
             Toast.makeText(this, "请先加载模型，再启动 API", Toast.LENGTH_LONG).show()
@@ -451,6 +427,7 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "API 已启动：http://127.0.0.1:$port/v1", Toast.LENGTH_LONG).show()
     }
 
+
     private fun requestBackgroundPermissions() {
         try {
             val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
@@ -468,6 +445,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "请在系统设置里允许后台运行", Toast.LENGTH_LONG).show()
         }
     }
+
 
     private fun refreshModelSpinner(selectedId: String) {
         if (!::spModelList.isInitialized) return
@@ -491,6 +469,7 @@ class MainActivity : AppCompatActivity() {
         if (idx >= 0) spModelList.setSelection(idx)
     }
 
+
     private fun initGenieXSdk() {
         GenieXSdk.getInstance().init(
             this,
@@ -506,6 +485,7 @@ class MainActivity : AppCompatActivity() {
             },
         )
     }
+
 
     private fun onLoadModelSuccess(tip: String) {
         runOnUiThread {
@@ -527,6 +507,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun onLoadModelFailed(tip: String) {
         runOnUiThread {
             vTip.visibility = View.GONE
@@ -538,6 +519,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun hasLoadedModel(): Boolean = isLoadLlmModel || isLoadVlmModel
 
     /**
@@ -545,6 +527,7 @@ class MainActivity : AppCompatActivity() {
      * is in flight, and (c) there is something to send — text or an
      * attached image (VLM only).
      */
+
     private fun stopGeneration() {
         modelScope.launch {
             runCatching {
@@ -556,6 +539,7 @@ class MainActivity : AppCompatActivity() {
         refreshSendButtonState()
         Toast.makeText(this, "已停止生成", Toast.LENGTH_SHORT).show()
     }
+
 
     private fun refreshSendButtonState() {
         runOnUiThread {
@@ -582,6 +566,7 @@ class MainActivity : AppCompatActivity() {
     private var lastTtft = 0.0
     private var lastPrefill = 0.0
     private var lastDecode = 0.0
+
 
     private fun loadModel(
         selectModelData: ModelData,
@@ -727,12 +712,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val pickModelLauncher =
-        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) onModelPicked(uri)
-        }
 
     /** Maps a SAF document Uri to a real filesystem path (local storage only). */
+
     private fun queryDisplayName(uri: Uri): String? =
         runCatching {
             contentResolver.query(uri, null, null, null, null)?.use { c ->
@@ -740,6 +722,7 @@ class MainActivity : AppCompatActivity() {
                 if (c.moveToFirst() && idx >= 0) c.getString(idx) else null
             }
         }.getOrNull()
+
 
     private fun onModelPicked(uri: Uri) {
         val name = queryDisplayName(uri) ?: ""
@@ -751,6 +734,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var pendingDeleteSource = true
+
 
     private fun showImportDialog() {
         AlertDialog.Builder(this)
@@ -769,6 +753,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------- model import / listing ----------------
+
 
     private fun importModelFile(uri: Uri) {
         if (hasLoadedModel()) {
@@ -790,7 +775,6 @@ class MainActivity : AppCompatActivity() {
                         currentImport = name to pct
                         runOnUiThread {
                             tvDownloadProgress.text = "$pct%"
-                            refreshMyModelsDialog()
                         }
                     },
                 )
@@ -808,6 +792,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun loadImportedModels(selectName: String? = null) {
         modelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val items = ModelStore.list()
@@ -821,6 +806,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------- dialogs ----------------
+
 
     private fun showMonitorDialog() {
         val dlg = AlertDialog.Builder(this)
@@ -840,6 +826,7 @@ class MainActivity : AppCompatActivity() {
         handler.post(runnable)
     }
 
+
     private fun showConfigDialog() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -856,6 +843,25 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 30, 0, 10)
             })
         }
+
+        val descriptions = mapOf(
+            "nCtx" to "上下文窗口，越大越占内存",
+            "nThreads" to "CPU 线程数，一般 4~8",
+            "nThreadsBatch" to "批处理线程数，通常与线程数一致",
+            "nBatch" to "批大小，影响预填充速度与内存",
+            "nUBatch" to "微批大小，过大容易 OOM",
+            "nSeqMax" to "并发序列数，单模型一般填 1",
+            "nGpuLayers" to "0=全部 CPU，999=尽量卸载到 GPU/NPU",
+            "maxTokens" to "单次回复最大 token 数",
+            "temperature" to "随机性，代码场景建议 0.3~0.5",
+            "topP" to "核采样阈值，0.9~0.95 常用",
+            "topK" to "只从概率最高的 K 个里选",
+            "minP" to "低于该概率的 token 直接丢弃",
+            "repetitionPenalty" to "大于 1 抑制重复用词",
+            "presencePenalty" to "鼓励/抑制提到新话题",
+            "frequencyPenalty" to "按出现频率惩罚 token",
+            "seed" to "-1 每次随机，固定值可复现",
+        )
 
         fun addRows(keys: List<String>) {
             keys.forEach { key ->
@@ -879,6 +885,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 row.addView(edit)
                 container.addView(row)
+                descriptions[key]?.let { hint ->
+                    container.addView(TextView(this).apply {
+                        text = hint
+                        textSize = 10f
+                        setPadding(0, 0, 0, 8)
+                    })
+                }
                 fields[key] = edit
             }
         }
@@ -894,49 +907,6 @@ class MainActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.btn_thinking).text = if (thinking) "思考：开" else "思考：关"
         }
 
-        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun presetButton(title: String, values: Map<String, Float>, thinking: Boolean = true) {
-            presets.addView(Button(this).apply {
-                text = title
-                textSize = 11f
-                setOnClickListener { applyPreset(values, thinking) }
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        // OpenCode 后端：长上下文 + 思考开 + NPU 全卸载。
-        presetButton(
-            "OpenCode 32K",
-            mapOf(
-                "nCtx" to 32768f, "nThreads" to 6f, "nThreadsBatch" to 6f,
-                "nBatch" to 512f, "nUBatch" to 128f, "nSeqMax" to 1f,
-                "nGpuLayers" to 999f, "maxTokens" to 4096f,
-                "temperature" to 0.4f, "topP" to 0.95f, "topK" to 40f, "minP" to 0.05f,
-                "repetitionPenalty" to 1.0f, "presencePenalty" to 0.0f,
-                "frequencyPenalty" to 0.0f, "seed" to -1f,
-            ),
-        )
-        presetButton(
-            "OpenCode 64K",
-            mapOf(
-                "nCtx" to 65536f, "nThreads" to 6f, "nThreadsBatch" to 6f,
-                "nBatch" to 512f, "nUBatch" to 128f, "nSeqMax" to 1f,
-                "nGpuLayers" to 999f, "maxTokens" to 4096f,
-                "temperature" to 0.4f, "topP" to 0.95f, "topK" to 40f, "minP" to 0.05f,
-                "repetitionPenalty" to 1.0f, "presencePenalty" to 0.0f,
-                "frequencyPenalty" to 0.0f, "seed" to -1f,
-            ),
-        )
-        presetButton(
-            "CPU 兜底 16K",
-            mapOf(
-                "nCtx" to 16384f, "nThreads" to 8f, "nThreadsBatch" to 8f,
-                "nBatch" to 256f, "nUBatch" to 64f, "nSeqMax" to 1f,
-                "nGpuLayers" to 0f, "maxTokens" to 2048f,
-                "temperature" to 0.4f, "topP" to 0.95f, "topK" to 40f, "minP" to 0.05f,
-                "repetitionPenalty" to 1.0f, "presencePenalty" to 0.0f,
-                "frequencyPenalty" to 0.0f, "seed" to -1f,
-            ),
-        )
-        container.addView(presets)
 
         header("模型加载")
         addRows(listOf("nCtx", "nThreads", "nThreadsBatch", "nBatch", "nUBatch", "nSeqMax", "nGpuLayers"))
@@ -1067,31 +1037,6 @@ class MainActivity : AppCompatActivity() {
                         .show()
                 }
             }
-            .setNegativeButton("关闭", null)
-            .show()
-    }
-
-    private fun showInspectorDialog() {
-        val text = buildString {
-            append("模型：").append(LlmRuntime.modelName).append('\n')
-            append("上下文：").append(GenConfig.int(this@MainActivity, "nCtx")).append('\n')
-            append("温度：").append(GenConfig.float(this@MainActivity, "temperature")).append('\n')
-            append("思考：").append(if (enableThinking) "开" else "关").append('\n')
-            if (LlmRuntime.ready) {
-                append("后端：").append(LlmRuntime.computeUnit.uppercase()).append("\n\n")
-            } else append('\n')
-            if (lastDecode > 0) {
-                append(String.format(Locale.US, "上一次：TTFT %.0f ms · prefill %.1f · decode %.1f tok/s\n\n",
-                    lastTtft, lastPrefill, lastDecode))
-            } else {
-                append("还没有生成记录\n\n")
-            }
-            append(Monitor.snapshot())
-        }
-        AlertDialog.Builder(this)
-            .setTitle("运行状态")
-            .setMessage(text)
-            .setPositiveButton("压测") { _, _ -> runBenchmark() }
             .setNegativeButton("关闭", null)
             .show()
     }
@@ -1329,6 +1274,7 @@ class MainActivity : AppCompatActivity() {
             }
             // Unload model and cleanup
             val handleUnloadResult = fun(result: Int) {
+                LogBus.add("MODEL", "unloaded ${LlmRuntime.modelName}")
                 LlmRuntime.ready = false
                 LlmRuntime.wrapper = null
                 LlmRuntime.vlm = null
@@ -1359,6 +1305,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             modelScope.launch {
+                runCatching { stopService(Intent(this@MainActivity, ApiService::class.java)) }
+                ApiServer.stop()
+                LlmRuntime.ready = false
+                ApiServer.awaitIdle(5000)
                 if (isLoadVlmModel) {
                     vlmWrapper.stopStream()
                     vlmWrapper.destroy()

@@ -45,11 +45,16 @@ NPU prefill is ~7× the GPU and ~15× the CPU. Decode is memory-bandwidth bound,
   - `GET /v1/models`
   - `POST /v1/chat/completions` (`stream` on/off)
   - OpenAI Vision format (`image_url` with base64 data URL)
+  - **Function calling**: `tools` / `tool_calls`, streaming and non-streaming, `finish_reason: tool_calls`
+  - Per-request overrides: `temperature` / `top_p` / `top_k` / `min_p` / penalties / `seed` / `max_tokens` / `stop` / `enable_thinking` / `tool_choice`
+  - Standard `usage` / `finish_reason` / `created` / `logprobs`, plus `stream_options.include_usage`
+  - Reasoning split from the answer: `reasoning_content` and `content` are separate streams
   - Up to 8 queued requests; generation is serialized (single llama.cpp context)
 - Foreground keep-alive service once a model is loaded
 - System monitor: CPU / GPU / NPU status, memory, temperatures
+- Log panel: app events (load / unload / errors) plus every API request (path, model, params, errors)
 - Benchmark: 3 rounds of TTFT / prefill / decode, JSON report saved to Downloads
-- Model settings: context length, threads, batch, GPU layers, samplers, stop words, sliding window, MTP speculative decoding
+- Model settings: context length, threads, batch, GPU layers, samplers, stop words, sliding window, MTP speculative decoding — each field has an inline Chinese hint
 - 5 VS Code-style themes (Dark+, Light+, Monokai, Solarized Dark, GitHub Dark), Chinese UI
 
 ![ui](docs/images/ui-layout.svg)
@@ -57,7 +62,8 @@ NPU prefill is ~7× the GPU and ~15× the CPU. Decode is memory-bandwidth bound,
 ## Download
 
 - Releases: https://github.com/xyyx-xy/geniex-chat-android/releases/latest
-- APK: [GenieX-chat-ms-5.2.apk](https://github.com/xyyx-xy/geniex-chat-android/releases/download/v1.0.0/GenieX-chat-ms-5.2.apk) (debug signed, arm64-v8a, Android 12+)
+- APK (debug signed, arm64-v8a, Android 12+)
+- Version numbers, changelogs and the matching APK live on the Release page; this README describes the project itself and does not track releases
 
 ---
 

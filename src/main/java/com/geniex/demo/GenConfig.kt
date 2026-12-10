@@ -25,14 +25,14 @@ object GenConfig {
 
     /** key -> (default, Chinese label). Order is the order shown in the dialog. */
     val fields: LinkedHashMap<String, Pair<Float, String>> = linkedMapOf(
-        "nCtx" to (32768f to "上下文长度"),
+        "nCtx" to (65536f to "上下文长度"),
         "nThreads" to (4f to "CPU 线程数"),
         "nThreadsBatch" to (4f to "批处理线程数"),
         "nBatch" to (512f to "批大小 nBatch"),
         "nUBatch" to (128f to "微批 nUBatch"),
         "nSeqMax" to (1f to "并发序列数"),
         "nGpuLayers" to (0f to "GPU/NPU 卸载层数"),
-        "maxTokens" to (4096f to "最大生成 token"),
+        "maxTokens" to (8192f to "最大生成 token"),
         "temperature" to (0.7f to "温度 temperature"),
         "topP" to (0.9f to "Top-P"),
         "topK" to (40f to "Top-K"),
@@ -45,6 +45,15 @@ object GenConfig {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** 262144 的上下文会吃掉 ~19G 内存；一次性压回 64K，之后用户仍可自己调。 */
+    fun migrateContextSize(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("ctx_cap_65536", false)) return
+        val cur = p.getInt("nCtx", 65536)
+        if (cur > 65536) p.edit().putInt("nCtx", 65536).apply()
+        p.edit().putBoolean("ctx_cap_65536", true).apply()
+    }
 
     fun int(context: Context, key: String, def: Int = fields[key]?.first?.toInt() ?: 0): Int =
         prefs(context).getInt(key, def)

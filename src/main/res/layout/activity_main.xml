@@ -129,15 +129,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
-                    android:text="我的模型" />
-
-                <Button
-                    android:id="@+id/btn_inspector"
-                    style="@style/GenieXButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="8dp"
-                    android:text="状态" />
+                    android:text="日志" />
 
                 <Button
                     android:id="@+id/btn_config"

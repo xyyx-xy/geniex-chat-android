@@ -15,7 +15,8 @@
 ## 下载
 
 - Release 页面：https://github.com/xyyx-xy/geniex-chat-android/releases/latest
-- 直接下载 APK：[GenieX-chat-ms-5.2.apk](https://github.com/xyyx-xy/geniex-chat-android/releases/download/v1.0.0/GenieX-chat-ms-5.2.apk)（debug 签名，arm64-v8a，Android 12+）
+- APK（debug 签名，arm64-v8a，Android 12+）
+- 版本号、更新内容与对应安装包都在 Release 页面，本 README 只描述项目本身，不跟随版本变化
 
 
 ---
@@ -53,11 +54,16 @@
   - `GET /v1/models`
   - `POST /v1/chat/completions`（`stream` 开/关）
   - 支持 OpenAI Vision 格式（`image_url` + base64 data URL）
+  - **Function calling**：`tools` / `tool_calls`，流式与非流式都支持，`finish_reason: tool_calls`
+  - 请求级参数透传：`temperature` / `top_p` / `top_k` / `min_p` / 各类惩罚 / `seed` / `max_tokens` / `stop` / `enable_thinking` / `tool_choice`
+  - 标准 `usage` / `finish_reason` / `created` / `logprobs`，支持 `stream_options.include_usage`
+  - 思考内容与正文分离：`reasoning_content` 与 `content` 各走各的，不污染回答
   - 最多 8 个请求排队；生成串行（单 llama.cpp context 的限制）
 - 后台保活：模型加载后自动启动前台服务，锁屏后仍可被调用
 - 系统监控：CPU / GPU / NPU 状态、内存、温度
+- 日志面板：App 事件（加载 / 卸载 / 报错）与每条 API 请求（路径、模型、参数、错误）
 - 性能压测：3 轮 TTFT / prefill / decode，生成 JSON 报告到「下载」
-- 模型参数：上下文长度、线程、batch、GPU 层数、采样参数、停止词、滑动窗口、投机解码（MTP）等
+- 模型参数：上下文长度、线程、batch、GPU 层数、采样参数、停止词、滑动窗口、投机解码（MTP）等，每个参数下方都有中文说明
 - 外观：VS Code 风格 5 套主题（Dark+ / Light+ / Monokai / Solarized Dark / GitHub Dark）
 - 中文界面
 
@@ -120,6 +126,9 @@ curl http://<手机局域网IP>:18080/v1/chat/completions \
 - 移除官方模型市场，改为**本地 GGUF 导入**（文件选择器 + 应用私有缓存）
 - 修复上游“直接传裸 gguf 路径导致 native 崩溃”的问题，改为必须走模型管理器导入
 - 新增 **OpenAI 兼容 HTTP 服务**（文本 + 图片、流式/非流式、8 请求排队）
+- 补齐 **function calling**（`tools` / `tool_calls`）、请求级采样参数透传、真实 `usage`、`reasoning_content` 思考分离
+- 新增 **日志面板**：App 事件与 API 请求统一记录，便于排查
+- 模型配置删除预设、为每个参数加上中文说明
 - 新增 **前台保活服务**（模型加载后自动启动）
 - 新增 **系统监控**（CPU/GPU/NPU/内存/温度）与 **性能压测**（TTFT / prefill / decode，输出 JSON）
 - 新增 **VS Code 风格主题** 与中文界面
@@ -135,6 +144,8 @@ curl http://<手机局域网IP>:18080/v1/chat/completions \
 - NPU 需要骁龙 Hexagon（本项目打包 v73/v75/v79/v81/v85）；非高通设备只能 CPU
 - 9B Q4_0 + 64K 上下文约 10~12GB 内存，8GB 机型会 OOM
 - API 生成是串行的（单 context），并发请求会排队
+- Function calling 通过 system prompt 注入工具定义实现（GenieX 原生 tools 通道会把工具调用当特殊 token 吞掉），复杂多工具场景可能不如原生模板稳
+- 默认上下文 64K；调到 256K 会占用约 19GB 内存，24GB 机型也容易被系统杀
 - 未适配局域网发现、鉴权、API Key；仅建议在可信网络使用
 - 仅在红魔 11 Pro+ 上完整验证，其他机型需自行测试
 
