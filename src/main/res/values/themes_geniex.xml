@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- VS Code 风格主题：只改背景/文字/强调色/气泡色 -->
+    <style name="Theme.GenieX.Dark" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">#1E1E1E</item>
+        <item name="android:colorBackground">#1E1E1E</item>
+        <item name="android:textColorPrimary">#D4D4D4</item>
+        <item name="android:textColorSecondary">#9A9A9A</item>
+        <item name="colorPrimary">#007ACC</item>
+        <item name="colorAccent">#0E639D</item>
+        <item name="colorSurface">#252526</item>
+        <item name="android:statusBarColor">#1E1E1E</item>
+    </style>
+
+    <style name="Theme.GenieX.Light" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#1F1F1F</item>
+        <item name="android:textColorSecondary">#6B6B6B</item>
+        <item name="colorPrimary">#007ACC</item>
+        <item name="colorAccent">#007ACC</item>
+        <item name="colorSurface">#F3F3F3</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+    </style>
+
+    <style name="Theme.GenieX.Monokai" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">#272822</item>
+        <item name="android:colorBackground">#272822</item>
+        <item name="android:textColorPrimary">#F8F8F2</item>
+        <item name="android:textColorSecondary">#A6A69C</item>
+        <item name="colorPrimary">#A6E22E</item>
+        <item name="colorAccent">#75715E</item>
+        <item name="colorSurface">#1F201B</item>
+        <item name="android:statusBarColor">#272822</item>
+    </style>
+
+    <style name="Theme.GenieX.Solarized" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">#002B36</item>
+        <item name="android:colorBackground">#002B36</item>
+        <item name="android:textColorPrimary">#93A1A1</item>
+        <item name="android:textColorSecondary">#657B83</item>
+        <item name="colorPrimary">#268BD2</item>
+        <item name="colorAccent">#2AA198</item>
+        <item name="colorSurface">#073642</item>
+        <item name="android:statusBarColor">#002B36</item>
+    </style>
+
+    <style name="Theme.GenieX.GitHub" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">#0D1117</item>
+        <item name="android:colorBackground">#0D1117</item>
+        <item name="android:textColorPrimary">#C9D1D9</item>
+        <item name="android:textColorSecondary">#8B949E</item>
+        <item name="colorPrimary">#58A6FF</item>
+        <item name="colorAccent">#1F6FEB</item>
+        <item name="colorSurface">#161B22</item>
+        <item name="android:statusBarColor">#0D1117</item>
+    </style>
+</resources>

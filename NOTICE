@@ -1,0 +1,25 @@
+GenieX Chat Android
+===================
+
+This project is a derivative work based on:
+
+1. Qualcomm GenieX SDK (com.qualcomm.qti:geniex-android)
+   Copyright (c) 2026 Qualcomm Technologies, Inc. and/or its subsidiaries.
+   Licensed under BSD-3-Clause.
+
+2. qualcomm/ai-hub-apps — apps/geniex_chat_android (sample app)
+   Copyright (c) 2026 Qualcomm Technologies, Inc. and/or its subsidiaries.
+   Licensed under BSD-3-Clause.
+
+3. llama.cpp (bundled inside GenieX)
+   Copyright (c) 2023-2026 The ggml authors.
+   Licensed under MIT.
+
+4. Qualcomm QAIRT / QNN (bundled inside GenieX)
+   Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+
+Modifications in this repository (model import, OpenAI-compatible API,
+monitoring, benchmarking, UI/themes, Chinese localization, refactoring)
+are released under BSD-3-Clause as well.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

@@ -1,0 +1,353 @@
+[
+    {
+        "id": "Qwen3-30B-A3B-GGUF",
+        "displayName": "Qwen3-30B-A3B (GGUF, Q4_0)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q4_0",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "displayName": "Qwen3-30B-A3B-Instruct-2507 (GGUF, Q4_0)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q4_0",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-Q3_K_M",
+        "displayName": "Qwen3-30B-A3B-2507 (Q3_K_M, 14.7G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q3_K_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-Q2_K_L",
+        "displayName": "Qwen3-30B-A3B-2507 (Q2_K_L, 11.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q2_K_L",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Q3_K_M",
+        "displayName": "Qwen3-30B-A3B (Q3_K_M, 14.7G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q3_K_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-IQ1_S",
+        "displayName": "Qwen3-30B-A3B (UD-IQ1_S, 9.0G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ1_S",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-IQ1_M",
+        "displayName": "Qwen3-30B-A3B (UD-IQ1_M, 9.7G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ1_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-IQ2_XXS",
+        "displayName": "Qwen3-30B-A3B (UD-IQ2_XXS, 10.4G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ2_XXS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-IQ2_M",
+        "displayName": "Qwen3-30B-A3B (UD-IQ2_M, 10.9G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ2_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Q2_K",
+        "displayName": "Qwen3-30B-A3B (Q2_K, 11.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q2_K",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Q2_K_L",
+        "displayName": "Qwen3-30B-A3B (Q2_K_L, 11.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q2_K_L",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-Q2_K_XL",
+        "displayName": "Qwen3-30B-A3B (UD-Q2_K_XL, 11.8G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q2_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-IQ3_XXS",
+        "displayName": "Qwen3-30B-A3B (UD-IQ3_XXS, 12.9G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ3_XXS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Q3_K_S",
+        "displayName": "Qwen3-30B-A3B (Q3_K_S, 13.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q3_K_S",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-UD-Q3_K_XL",
+        "displayName": "Qwen3-30B-A3B (UD-Q3_K_XL, 13.8G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "Q3_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-IQ4_XS",
+        "displayName": "Qwen3-30B-A3B (IQ4_XS, 16.4G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ4_XS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-IQ4_NL",
+        "displayName": "Qwen3-30B-A3B (IQ4_NL, 17.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-GGUF",
+        "quant": "IQ4_NL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-TQ1_0",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-TQ1_0, 8.1G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "TQ1_0",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-IQ1_S",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-IQ1_S, 9.0G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ1_S",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-IQ1_M",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-IQ1_M, 9.7G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ1_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-IQ2_XXS",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-IQ2_XXS, 10.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ2_XXS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-IQ2_M",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-IQ2_M, 10.8G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ2_M",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-Q2_K",
+        "displayName": "Qwen3-30B-A3B-2507 (Q2_K, 11.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q2_K",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-Q2_K_XL",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-Q2_K_XL, 11.8G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q2_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-IQ3_XXS",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-IQ3_XXS, 12.9G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ3_XXS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-Q3_K_S",
+        "displayName": "Qwen3-30B-A3B-2507 (Q3_K_S, 13.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q3_K_S",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-UD-Q3_K_XL",
+        "displayName": "Qwen3-30B-A3B-2507 (UD-Q3_K_XL, 13.8G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "Q3_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-IQ4_XS",
+        "displayName": "Qwen3-30B-A3B-2507 (IQ4_XS, 16.4G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ4_XS",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen3-30B-A3B-Instruct-2507-IQ4_NL",
+        "displayName": "Qwen3-30B-A3B-2507 (IQ4_NL, 17.3G)",
+        "modelName": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "quant": "IQ4_NL",
+        "hub": "MODELSCOPE",
+        "type": "chat",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ1_S",
+        "displayName": "Qwen4-35B-A3B (UD-IQ1_S, 21.3G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ1_S",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ1_M",
+        "displayName": "Qwen4-35B-A3B (UD-IQ1_M, 22.3G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ1_M",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ2_XXS",
+        "displayName": "Qwen4-35B-A3B (UD-IQ2_XXS, 23.4G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ2_XXS",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ2_XS",
+        "displayName": "Qwen4-35B-A3B (UD-IQ2_XS, 24.5G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ2_XS",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ2_S",
+        "displayName": "Qwen4-35B-A3B (UD-IQ2_S, 25.5G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ2_S",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ2_M",
+        "displayName": "Qwen4-35B-A3B (UD-IQ2_M, 26.6G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ2_M",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-Q2_K_XL",
+        "displayName": "Qwen4-35B-A3B (UD-Q2_K_XL, 27.7G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "Q2_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ3_XXS",
+        "displayName": "Qwen4-35B-A3B (UD-IQ3_XXS, 28.7G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ3_XXS",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-IQ3_S",
+        "displayName": "Qwen4-35B-A3B (UD-IQ3_S, 29.8G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "IQ3_S",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    },
+    {
+        "id": "Qwen4-35B-A3B-UD-Q3_K_XL",
+        "displayName": "Qwen4-35B-A3B (UD-Q3_K_XL, 30.9G, 2分片)",
+        "modelName": "unsloth/Qwen4-35B-A3B-GGUF",
+        "quant": "Q3_K_XL",
+        "hub": "MODELSCOPE",
+        "type": "vlm",
+        "runtime": "llama_cpp"
+    }
+]
