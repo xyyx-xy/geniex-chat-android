@@ -12,6 +12,12 @@
 
 [English README](README_EN.md)
 
+## 下载
+
+- Release 页面：https://github.com/xyyx-xy/geniex-chat-android/releases/latest
+- 直接下载 APK：[GenieX-chat-ms-5.2.apk](https://github.com/xyyx-xy/geniex-chat-android/releases/download/v1.0.0/GenieX-chat-ms-5.2.apk)（debug 签名，arm64-v8a，Android 12+）
+
+
 ---
 
 ## 已验证设备与性能

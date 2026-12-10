@@ -54,6 +54,11 @@ NPU prefill is ~7× the GPU and ~15× the CPU. Decode is memory-bandwidth bound,
 
 ![ui](docs/images/ui-layout.svg)
 
+## Download
+
+- Releases: https://github.com/xyyx-xy/geniex-chat-android/releases/latest
+- APK: [GenieX-chat-ms-5.2.apk](https://github.com/xyyx-xy/geniex-chat-android/releases/download/v1.0.0/GenieX-chat-ms-5.2.apk) (debug signed, arm64-v8a, Android 12+)
+
 ---
 
 ## Build
