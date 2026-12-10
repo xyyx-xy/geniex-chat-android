@@ -24,6 +24,8 @@ Qwen3.5-9B Q4_0（本地 GGUF）
 
 chroot 与 Android 共享网络命名空间，App 监听 `0.0.0.0:18080` 后，VM 内直接访问 `127.0.0.1:18080` 即可，不需要局域网、不需要端口转发。手机既是编辑器宿主，也是推理后端——可以理解为「手机版 VM 里的 OpenCode，接自己的 NPU」。
 
+运行环境：[OpenCode Mobile（opencode-mobile-next）](https://github.com/Eslamasabry/opencode-mobile-next) —— 一个内置 Ubuntu、在手机上直接运行 OpenCode 的 Android 应用（MIT）。它提供的 Linux 环境与本 App 共享网络命名空间，所以 `127.0.0.1:18080` 可以直接连。
+
 项目来源：在高通官方示例 [qualcomm/ai-hub-apps · apps/geniex_chat_android](https://github.com/qualcomm/ai-hub-apps) 基础上二次开发，详见下文「代码来源与借鉴」。
 
 ![架构图](docs/images/architecture.svg)
@@ -134,7 +136,10 @@ curl http://<手机局域网IP>:18080/v1/chat/completions \
 3. **llama.cpp**（通过 GenieX 内置）
    - GGUF 推理、CPU / OpenCL / Hexagon 后端
    - 许可证：MIT
-4. **Qualcomm QAIRT / QNN**（GenieX 自带二进制）
+4. **OpenCode Mobile**（[`Eslamasabry/opencode-mobile-next`](https://github.com/Eslamasabry/opencode-mobile-next)）
+   - 手机上运行 OpenCode 的 Android 应用，也是本项目 API 的主要调用方
+   - 许可证：MIT
+5. **Qualcomm QAIRT / QNN**（GenieX 自带二进制）
    - Hexagon NPU 运行时
 
 原始版权归 Qualcomm Technologies, Inc. 及相关作者所有。本仓库保留 BSD-3-Clause 许可证与版权声明，二次修改部分同样以 BSD-3-Clause 发布。

@@ -26,6 +26,8 @@ Qwen3.5-9B Q4_0 (local GGUF)
 
 The chroot shares the Android network namespace, so once the app listens on `0.0.0.0:18080`, the VM can simply call `127.0.0.1:18080` — no LAN, no port forwarding. The phone is both the editor host and the inference backend: effectively "OpenCode in a phone VM, wired to its own NPU".
 
+Environment: [OpenCode Mobile (opencode-mobile-next)](https://github.com/Eslamasabry/opencode-mobile-next) — an MIT Android app that ships Ubuntu and runs OpenCode directly on the phone. Its Linux environment shares the network namespace with this app, so `127.0.0.1:18080` just works.
+
 Origin: a fork of Qualcomm's official sample [qualcomm/ai-hub-apps · apps/geniex_chat_android](https://github.com/qualcomm/ai-hub-apps); see "Credits" below.
 
 ![architecture](docs/images/architecture.svg)
@@ -118,7 +120,8 @@ curl http://<phone-lan-ip>:18080/v1/chat/completions \
 1. **Qualcomm GenieX SDK** (`com.qualcomm.qti:geniex-android`) — llama.cpp / QAIRT runtimes, wrappers, model manager. BSD-3-Clause.
 2. **qualcomm/ai-hub-apps** — `apps/geniex_chat_android` sample: original chat UI, activity and generation flow. BSD-3-Clause.
 3. **llama.cpp** (bundled by GenieX) — GGUF inference, CPU/OpenCL/Hexagon backends. MIT.
-4. **Qualcomm QAIRT / QNN** (bundled by GenieX) — Hexagon NPU runtime.
+4. **OpenCode Mobile** ([`Eslamasabry/opencode-mobile-next`](https://github.com/Eslamasabry/opencode-mobile-next)) — Android app that runs OpenCode on the phone; the main consumer of this project's API. MIT.
+5. **Qualcomm QAIRT / QNN** (bundled by GenieX) — Hexagon NPU runtime.
 
 Original copyrights remain with Qualcomm Technologies, Inc. and the respective authors. This repository keeps the BSD-3-Clause license and notices; modifications are released under BSD-3-Clause.
 
