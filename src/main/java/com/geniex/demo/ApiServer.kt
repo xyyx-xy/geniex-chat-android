@@ -360,7 +360,9 @@ object ApiServer {
                 sb.append(text, start, text.length)
                 break
             }
-            parseOneCall(text.substring(start + TOOL_OPEN.length, end))?.let { calls.add(it) }
+            val call = parseOneCall(text.substring(start + TOOL_OPEN.length, end))
+            if (call != null) calls.add(call)
+            else sb.append(text, start, end + TOOL_CLOSE.length)
             idx = end + TOOL_CLOSE.length
         }
         if (calls.isEmpty()) {
@@ -377,9 +379,13 @@ object ApiServer {
         return sb.toString().trim() to calls
     }
 
-    private fun parseOneCall(raw: String): ToolCall? = runCatching {
+    private fun parseOneCall(raw: String): ToolCall? {
         val body = raw.replace("```json", "").replace("```", "").trim()
-        if (body.isBlank()) return@runCatching null
+        if (body.isBlank()) return null
+        return parseJsonCall(body) ?: parseXmlCall(body)
+    }
+
+    private fun parseJsonCall(body: String): ToolCall? = runCatching {
         val o = JSONObject(body)
         val fn = o.optJSONObject("function")
         val name = o.optString("name").ifBlank { fn?.optString("name").orEmpty() }
@@ -387,6 +393,27 @@ object ApiServer {
         val args = o.opt("arguments") ?: fn?.opt("arguments")
         ToolCall(id = newCallId(), name = name, arguments = argumentsText(args))
     }.getOrNull()
+
+    /** Qwen 原生格式：<function=name><parameter=key>value</parameter></function> */
+    private fun parseXmlCall(body: String): ToolCall? {
+        val name = Regex("<function=([^>\\s]+)>").find(body)?.groupValues?.get(1)?.trim()
+        if (name.isNullOrBlank()) return null
+        val args = JSONObject()
+        Regex("<parameter=([^>\\s]+)>\\s*([\\s\\S]*?)\\s*</parameter>").findAll(body).forEach { m ->
+            args.put(m.groupValues[1].trim(), coerceValue(m.groupValues[2].trim()))
+        }
+        return ToolCall(id = newCallId(), name = name, arguments = args.toString())
+    }
+
+    private fun coerceValue(v: String): Any {
+        if (v.isEmpty()) return ""
+        val parsed = runCatching { JSONArray("[$v]") }.getOrNull()
+        if (parsed != null && parsed.length() == 1) {
+            val x = parsed.opt(0)
+            if (x != null && x != JSONObject.NULL) return x
+        }
+        return v
+    }
 
     private fun runVlm(
         context: Context,
