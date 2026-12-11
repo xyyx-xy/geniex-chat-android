@@ -198,22 +198,41 @@ object ApiServer {
             maxOut.takeIf { it > 0 }?.let { cfg.maxTokens = it }
             applyRequestOverrides(req, cfg)
             val thinking = req.optBoolean("enable_thinking", GenConfig.thinking(context))
-            val hasImage = body.contains("\"image_url\"", ignoreCase = true)
+            val hasImage = hasImagePart(req)
+            if (hasImage && LlmRuntime.vlm == null) {
+                // 图片不会进纯文本模型。以前这里静默丢图，模型只能看到文字，
+                // 经常答非所问；明确报错让调用方知道要换视觉模型。
+                writeResponse(
+                    out, 400, "application/json",
+                    errorBody(
+                        "当前模型不支持图片输入：没有加载 mmproj 视觉编码器。" +
+                            "请先导入“主模型 + mmproj”，或移除图片后重试。",
+                        "invalid_request_error",
+                        "image_not_supported"
+                    )
+                )
+                return
+            }
 
             synchronized(generationLock) {
                 try {
-                    if (hasImage && LlmRuntime.vlm != null) {
+                    if (hasImage) {
                         runVlm(context, req, cfg, stream, out, thinking)
                     } else {
                         val wrapper = LlmRuntime.wrapper
-                        if (wrapper == null) {
+                        if (wrapper != null) {
+                            runLlm(context, wrapper, req, cfg, stream, out, thinking)
+                        } else if (LlmRuntime.vlm != null) {
+                            // 只加载了视觉模型时，纯文本请求也走 VLM，
+                            // 否则 OpenCode 发完图片后的普通追问会 503。
+                            runVlm(context, req, cfg, stream, out, thinking)
+                        } else {
                             writeResponse(
                                 out, 503, "application/json",
                                 errorBody("no text model loaded", "server_error", "model_not_loaded")
                             )
                             return
                         }
-                        runLlm(context, wrapper, req, cfg, stream, out, thinking)
                     }
                 } catch (e: Exception) {
                     LogBus.add("API", "error: ${e.message}")
@@ -461,7 +480,13 @@ object ApiServer {
         val template = runBlocking {
             vlm.applyChatTemplate(vlmMessages.toTypedArray(), null, thinking)
         }.getOrThrow()
-        val withMedia = lastUser?.let { vlm.injectMediaPathsToConfig(arrayOf(it), cfg) } ?: cfg
+        val withMedia =
+            if (tempFiles.isNotEmpty() && lastUser != null) {
+                vlm.injectMediaPathsToConfig(arrayOf(lastUser), cfg)
+            } else {
+                // 纯文本请求（图片轮之后的追问）没有媒体路径可注入。
+                cfg
+            }
 
         try {
             emitChat(
@@ -504,6 +529,20 @@ object ApiServer {
             f
         }.getOrNull()
     }
+
+    /** True only when a message really carries an `image_url` part. */
+    private fun hasImagePart(req: JSONObject): Boolean {
+        val messages = req.optJSONArray("messages") ?: return false
+        for (i in 0 until messages.length()) {
+            val content = messages.optJSONObject(i)?.opt("content") ?: continue
+            if (content !is JSONArray) continue
+            for (j in 0 until content.length()) {
+                if (content.optJSONObject(j)?.optString("type") == "image_url") return true
+            }
+        }
+        return false
+    }
+
 
     private fun textOf(m: JSONObject): String {
         val content = m.opt("content")
@@ -627,8 +666,10 @@ object ApiServer {
             )
         }
 
+        val sentContent = StringBuilder()
         fun contentChunk(text: String) {
             if (text.isEmpty()) return
+            sentContent.append(text)
             deltaChunk(JSONObject().put("content", text))
         }
 
@@ -698,8 +739,20 @@ object ApiServer {
             thinkSent = full.length
         }
         val answer = if (thinkDone) full.substring(answerStart) else ""
-        val (_, calls) = if (toolsEnabled) parseToolCalls(answer) else answer to emptyList()
-        if (!toolStopped && answerSent < full.length) contentChunk(full.substring(answerSent))
+        val (content, calls) = if (toolsEnabled) parseToolCalls(answer) else answer to emptyList()
+        if (calls.isEmpty()) {
+            // 没有解析出工具调用时，把 <tool_call> 之后被闸门截住的内容原样补发。
+            // 否则模型吐出一个格式错误的块时，流式客户端会收到空回复。
+            if (answerSent < full.length) contentChunk(full.substring(answerSent))
+        } else {
+            // 正常工具调用：只补发工具块之后、还没流式发过的正文。
+            // parseToolCalls 会 trim，所以前缀比较要允许开头空白差异。
+            val already = sentContent.toString()
+            val prefix = if (content.startsWith(already)) already else already.trimStart()
+            if (content.length > prefix.length && content.startsWith(prefix)) {
+                contentChunk(content.substring(prefix.length))
+            }
+        }
         if (calls.isNotEmpty()) {
             send(
                 JSONObject()

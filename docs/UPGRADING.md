@@ -60,4 +60,5 @@ implementation("com.qualcomm.qti:geniex-android:0.12.0")
 2. 加载选 CPU，能对话
 3. 点 API → 启动，`curl http://127.0.0.1:18080/v1/models`
 4. 发一条 `/v1/chat/completions`（stream=false）
-5. 加载 VLM（带 mmproj 的目录）后，用 `image_url` base64 测一次
+5. 导入视觉模型时同时选中主模型 + `mmproj*.gguf`（文件选择器支持多选），加载后列表会带「视觉」标记；再用 `image_url` base64 测一次
+6. 没加载视觉模型时发图片应返回 HTTP 400 `image_not_supported`，而不是静默丢图

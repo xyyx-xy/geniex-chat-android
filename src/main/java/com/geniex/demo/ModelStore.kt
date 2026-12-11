@@ -6,6 +6,7 @@ import com.geniex.demo.bean.ModelData
 import com.geniex.sdk.ModelManagerWrapper
 import com.geniex.sdk.bean.HubSource
 import com.geniex.sdk.bean.ModelPullInput
+import com.geniex.sdk.bean.ModelType
 import java.io.File
 import java.util.Locale
 
@@ -21,6 +22,8 @@ import java.util.Locale
  */
 object ModelStore {
 
+    private const val VISION_PREFS = "geniex_model_vision"
+
     private val QUANT_RE = Regex(
         "(IQ\\d_[A-Z]+|Q\\d_K_[SML]|Q\\d_0|Q\\d_K|BF16|F16)",
         RegexOption.IGNORE_CASE,
@@ -31,9 +34,23 @@ object ModelStore {
 
     fun displayName(importedName: String): String = importedName.substringAfterLast('/')
 
-    fun toModelData(importedName: String): ModelData {
+    fun isMmprojName(name: String): Boolean =
+        name.substringAfterLast('/').contains("mmproj", ignoreCase = true)
+
+    /** mmproj path remembered at import time, as a fallback when the SDK omits it. */
+    fun savedMmproj(context: Context, modelName: String): File? =
+        context.getSharedPreferences(VISION_PREFS, Context.MODE_PRIVATE)
+            .getString(modelName, null)
+            ?.let { File(it) }
+            ?.takeIf { it.isFile }
+
+    fun toModelData(importedName: String, hasVision: Boolean = false): ModelData {
         val display = displayName(importedName)
-        val isVision = display.contains("VL", true) || display.contains("vision", true)
+        // 本地模型只认真实的 mmproj；名字里的 "VL" 不能当证据。
+        val isVision =
+            hasVision ||
+                (!importedName.startsWith("local/") &&
+                    (display.contains("VL", true) || display.contains("vision", true)))
         return ModelData(
             id = importedName,
             displayName = display,
@@ -45,19 +62,37 @@ object ModelStore {
         )
     }
 
-    suspend fun list(): List<ModelData> =
-        runCatching { ModelManagerWrapper.list() }
-            .getOrDefault(emptyList())
-            .map(::toModelData)
+    suspend fun list(): List<ModelData> {
+        val names = runCatching { ModelManagerWrapper.list() }.getOrDefault(emptyList())
+        return names.map { name ->
+            // LOCALFS 目录里带 mmproj 时，SDK 的 manifest 会把它记成 VLM。
+            // 不能只看文件名猜，否则无审查版这种名字里没有 "VL" 的模型
+            // 会被当成纯文本加载，视觉塔永远用不上。
+            val paths = runCatching { ModelManagerWrapper.getPaths(name) }.getOrNull()
+            val hasVision = if (name.startsWith("local/")) {
+                // 本地 GGUF 的 general.tags 常写着 image-text-to-text，SDK 可能
+                // 仅凭 tags 报 VLM；只有真的带 mmproj 才算视觉模型，否则会把
+                // 纯文本模型送进 VlmWrapper。
+                !paths?.mmproj_path.isNullOrEmpty()
+            } else {
+                paths?.model_type == ModelType.VLM || !paths?.mmproj_path.isNullOrEmpty()
+            }
+            toModelData(name, hasVision)
+        }
+    }
 
     suspend fun remove(modelName: String) {
         runCatching { ModelManagerWrapper.remove(modelName) }
     }
 
     /**
-     * Copies the picked document into a private staging folder (SAF grants are
-     * per-document, the native loader needs a real path), then lets the SDK
-     * import it. Staging is always cleaned up.
+     * Copies the picked document(s) into a private staging folder (SAF grants
+     * are per-document, the native loader needs a real path), then lets the
+     * SDK import the whole folder. Staging is always cleaned up.
+     *
+     * Pass [mmprojUri] together with the main GGUF to import a vision model:
+     * the SDK infers the mmproj/vision manifest from the directory contents,
+     * and the pair is loaded as one model entry.
      *
      * @return imported model name, e.g. "local/Qwen3.5-9B-Q4_0"
      */
@@ -65,6 +100,8 @@ object ModelStore {
         context: Context,
         uri: Uri,
         displayName: String,
+        mmprojUri: Uri? = null,
+        mmprojName: String? = null,
         deleteSource: Boolean,
         onProgress: (Int) -> Unit,
     ): String {
@@ -73,10 +110,17 @@ object ModelStore {
         val staging = File(context.filesDir, "import_staging/$baseName")
         try {
             staging.mkdirs()
-            val dest = File(staging, displayName)
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                dest.outputStream().use { output -> input.copyTo(output) }
-            } ?: error("无法读取所选文件")
+            val files = ArrayList<Pair<Uri, String>>()
+            files.add(uri to displayName)
+            if (mmprojUri != null) {
+                files.add(mmprojUri to (mmprojName ?: "mmproj.gguf"))
+            }
+            for ((source, name) in files) {
+                val dest = File(staging, name)
+                context.contentResolver.openInputStream(source)?.use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("无法读取所选文件：$name")
+            }
 
             // Re-importing the same repo would otherwise hit the old cache.
             remove(modelName)
@@ -87,6 +131,7 @@ object ModelStore {
                 hub = HubSource.LOCALFS,
                 local_path = staging.absolutePath,
                 display_name = baseName,
+                model_type = if (mmprojUri != null) ModelType.VLM else null,
             )
             var failure: String? = null
             ModelManagerWrapper.pullFlow(input).collect { event ->
@@ -103,8 +148,43 @@ object ModelStore {
             }
             failure?.let { error(it) }
 
+            val paths = runCatching { ModelManagerWrapper.getPaths(modelName) }.getOrNull()
+            var mmprojPath = paths?.mmproj_path?.takeIf { it.isNotEmpty() }
+            if (mmprojUri != null && (mmprojPath == null || !File(mmprojPath).isFile)) {
+                // 兜底：如果 SDK 没有把 mmproj 写进 manifest，就把它放到模型
+                // 缓存目录里。加载端会扫描主模型同目录的 mmproj*.gguf，并显式
+                // 传给 VlmCreateInput，所以不依赖 manifest 也能用。
+                val modelDir = paths?.model_dir?.takeIf { it.isNotEmpty() }?.let { File(it) }
+                    ?: paths?.model_path?.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }
+                val source = File(staging, mmprojName ?: "mmproj.gguf")
+                if (modelDir != null && source.isFile) {
+                    val dest = File(modelDir, source.name)
+                    runCatching {
+                        if (!dest.isFile) source.copyTo(dest, overwrite = true)
+                    }.onSuccess {
+                        if (dest.isFile) mmprojPath = dest.absolutePath
+                    }.onFailure {
+                        LogBus.add("MODEL", "mmproj fallback copy failed: ${it.message}")
+                    }
+                }
+            }
+            LogBus.add(
+                "MODEL",
+                "imported $modelName mmproj=${mmprojPath ?: "-"} type=${paths?.model_type}"
+            )
+            val visionPrefs = context.getSharedPreferences(VISION_PREFS, Context.MODE_PRIVATE)
+            if (mmprojUri != null && mmprojPath != null) {
+                visionPrefs.edit().putString(modelName, mmprojPath).apply()
+            } else {
+                visionPrefs.edit().remove(modelName).apply()
+            }
+
             if (deleteSource) {
-                runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                for ((source, _) in files) {
+                    runCatching {
+                        android.provider.DocumentsContract.deleteDocument(context.contentResolver, source)
+                    }
+                }
             }
             return modelName
         } finally {

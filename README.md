@@ -69,7 +69,7 @@ chroot 与 Android 共享网络命名空间，App 监听 `0.0.0.0:18080` 后，V
 
 ## 功能
 
-- 本地聊天：文本 + 图片（VLM，需要同目录有 `mmproj-*.gguf`）
+- 本地聊天：文本 + 图片（VLM，导入时同时选中主模型和 `mmproj*.gguf`，文件选择器支持多选）
 - 模型管理：添加 / 删除 / 选择 GGUF，支持多模型
 - 三种后端：`NPU` / `GPU` / `CPU`，NPU/GPU 失败会自动回退 CPU 重试
 - OpenAI 兼容 API：
@@ -169,7 +169,8 @@ curl http://<手机局域网IP>:18080/v1/chat/completions \
 - NPU 需要骁龙 Hexagon（本项目打包 v73/v75/v79/v81/v85）；非高通设备只能 CPU
 - 9B Q4_0 + 64K 上下文约 10~12GB 内存，8GB 机型会 OOM
 - API 生成是串行的（单 context），并发请求会排队
-- Function calling 通过 system prompt 注入工具定义实现（GenieX 原生 tools 通道会把工具调用当特殊 token 吞掉），复杂多工具场景可能不如原生模板稳
+- Function calling 通过 system prompt 注入工具定义实现（GenieX 原生 tools 通道会把工具调用当特殊 token 吞掉），复杂多工具场景可能不如原生模板稳；视觉模型（VLM）路径目前只做对话，不注入 tools
+- 视觉模型必须成对导入主模型 + `mmproj*.gguf`；纯文本模型收到图片会直接返回 400 `image_not_supported`。VLM 上下文上限 32K，避免 KV cache 撑爆手机内存
 - 默认上下文 64K；调到 256K 会占用约 19GB 内存，24GB 机型也容易被系统杀
 - 未适配局域网发现、鉴权、API Key；仅建议在可信网络使用
 - 仅在红魔 11 Pro+ 上完整验证，其他机型需自行测试

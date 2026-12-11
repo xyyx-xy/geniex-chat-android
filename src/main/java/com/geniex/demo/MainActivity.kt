@@ -329,8 +329,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val pickModelLauncher =
-        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) onModelPicked(uri)
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
+        ) { uris ->
+            if (uris.isNotEmpty()) onModelPicked(uris)
         }
 
 
@@ -455,7 +457,8 @@ class MainActivity : AppCompatActivity() {
         }
         val data = modelList.map {
             val map = mutableMapOf<String, String>()
-            map["displayName"] = it.displayName
+            map["displayName"] =
+                if (it.type == "vlm") "${it.displayName} · 视觉" else it.displayName
             map
         }
         spModelList.adapter = SimpleAdapter(
@@ -586,11 +589,34 @@ class MainActivity : AppCompatActivity() {
             }
             val modelFile = File(modelPath2)
             val mmprojFile = managed?.mmproj_path?.takeIf { it.isNotEmpty() }?.let { File(it) }
+                ?.takeIf { it.isFile }
                 ?: modelFile.parentFile?.listFiles()
                     ?.firstOrNull { it.isFile && it.name.startsWith("mmproj", true) && it.name.endsWith(".gguf", true) }
+                ?: ModelStore.savedMmproj(this@MainActivity, selectModelData.modelName)
             val pluginId = managed?.runtime_id?.ifEmpty { modelDataPluginId } ?: modelDataPluginId
             val resolvedDeviceId = deviceId
-            when (selectModelData.type) {
+            // SDK 的 manifest 有时不把本地 mmproj 报成 VLM；只要目录里真的
+            // 有 mmproj，就按视觉模型加载，不然视觉塔白导入。
+            val effectiveType =
+                if ((selectModelData.type == "chat" || selectModelData.type == "llm") &&
+                    mmprojFile != null
+                ) {
+                    "vlm"
+                } else {
+                    selectModelData.type
+                }
+            if ((effectiveType == "multimodal" || effectiveType == "vlm") &&
+                mmprojFile == null && pluginId != "qairt"
+            ) {
+                // 主模型是 GGUF，视觉塔在单独的 mmproj 里；缺了它 VlmWrapper
+                // 要么加载失败，要么把图片丢掉。直接给出可操作的提示。
+                onLoadModelFailed(
+                    "缺少 mmproj 视觉编码器：请先卸载模型，再重新导入，" +
+                        "导入时同时选中主模型和 mmproj 文件。"
+                )
+                return@launch
+            }
+            when (effectiveType) {
                 "chat", "llm" -> {
                     // QAIRT rejects non-zero n_ctx / n_gpu_layers (both fixed at compile
                     // time in the AI Hub bundle) — and the Kotlin ModelConfig defaults
@@ -670,7 +696,7 @@ class MainActivity : AppCompatActivity() {
                                 // mtmd_tokenize with "failed to initialize
                                 // batch". Leave room for an image, its answer and
                                 // a follow-up turn.
-                                nCtx = vlmContextSize(vlmVisionConfig),
+                                nCtx = vlmContextSize(this@MainActivity, vlmVisionConfig),
                                 nThreads = 4,
                                 // geniex >= 0.10 warms up with a multi-token batch;
                                 // nBatch = 1 trips GGML_ASSERT(n_tokens_all <= n_batch).
@@ -724,13 +750,29 @@ class MainActivity : AppCompatActivity() {
         }.getOrNull()
 
 
-    private fun onModelPicked(uri: Uri) {
-        val name = queryDisplayName(uri) ?: ""
-        if (!name.lowercase().endsWith(".gguf")) {
+    private fun onModelPicked(uris: List<Uri>) {
+        val picked = uris.mapNotNull { uri ->
+            queryDisplayName(uri)?.let { name -> name to uri }
+        }
+        if (picked.size != uris.size || picked.isEmpty() ||
+            picked.any { !it.first.lowercase().endsWith(".gguf") }
+        ) {
             Toast.makeText(this, "请选择 .gguf 文件", Toast.LENGTH_LONG).show()
             return
         }
-        importModelFile(uri)
+        val mmprojs = picked.filter { ModelStore.isMmprojName(it.first) }
+        val mains = picked.filterNot { ModelStore.isMmprojName(it.first) }
+        if (mains.size != 1 || mmprojs.size > 1) {
+            Toast.makeText(
+                this,
+                "请选择 1 个主模型；视觉模型请同时选中 1 个 mmproj 文件（文件名含 mmproj）",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        val (mainName, mainUri) = mains.first()
+        val mmproj = mmprojs.firstOrNull()
+        importModelFile(mainUri, mainName, mmproj?.second, mmproj?.first)
     }
 
     private var pendingDeleteSource = true
@@ -739,7 +781,12 @@ class MainActivity : AppCompatActivity() {
     private fun showImportDialog() {
         AlertDialog.Builder(this)
             .setTitle("导入模型")
-            .setMessage("SDK 需要导入后才能加载。导入时会复制到应用缓存：\n\n· 删除原文件：只占一份空间\n· 保留原文件：占两份空间")
+            .setMessage(
+                "SDK 需要导入后才能加载。导入时会复制到应用缓存：\n\n" +
+                    "· 删除原文件：只占一份空间\n" +
+                    "· 保留原文件：占两份空间\n\n" +
+                    "视觉模型请长按多选：1 个主模型 + 1 个 mmproj 文件（文件名含 mmproj），导入后会作为一个模型加载。"
+            )
             .setPositiveButton("导入并删除原文件") { _, _ ->
                 pendingDeleteSource = true
                 pickModelLauncher.launch(arrayOf("*/*"))
@@ -755,21 +802,27 @@ class MainActivity : AppCompatActivity() {
     // ---------------- model import / listing ----------------
 
 
-    private fun importModelFile(uri: Uri) {
+    private fun importModelFile(
+        uri: Uri,
+        name: String,
+        mmprojUri: Uri? = null,
+        mmprojName: String? = null,
+    ) {
         if (hasLoadedModel()) {
             Toast.makeText(this, "请先卸载当前模型", Toast.LENGTH_SHORT).show()
             return
         }
-        val name = queryDisplayName(uri) ?: "model.gguf"
         currentImport = name to 0
         binding.llDownloading.visibility = View.VISIBLE
-        tvDownloadProgress.text = "复制中…"
+        tvDownloadProgress.text = if (mmprojUri != null) "复制主模型 + mmproj…" else "复制中…"
         modelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val result = runCatching {
                 ModelStore.import(
                     context = this@MainActivity,
                     uri = uri,
                     displayName = name,
+                    mmprojUri = mmprojUri,
+                    mmprojName = mmprojName,
                     deleteSource = pendingDeleteSource,
                     onProgress = { pct ->
                         currentImport = name to pct
@@ -993,7 +1046,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showModelsDialog() {
-        val labels = modelList.map { it.displayName }.toMutableList()
+        val labels = modelList
+            .map { if (it.type == "vlm") "${it.displayName} · 视觉" else it.displayName }
+            .toMutableList()
         labels.add("＋ 添加模型")
         AlertDialog.Builder(this)
             .setTitle("模型")
@@ -1876,15 +1931,25 @@ class MainActivity : AppCompatActivity() {
         private const val VLM_MIN_CTX = 4096
 
         /**
+         * Vision requests from OpenCode carry the whole system prompt + tools,
+         * typically 12k–15k tokens before the screenshot, so the old 4k VLM
+         * context silently truncated them. 32k leaves room for that plus an
+         * image while keeping the KV cache within phone memory.
+         */
+        private const val VLM_MAX_CTX = 32768
+
+        /**
          * Context size that fits one image of [vision]'s token cost plus room to
          * answer and ask again. Rounded up to a power of two, which is what
-         * llama.cpp KV-cache allocation prefers.
+         * llama.cpp KV-cache allocation prefers. Follows the user's configured
+         * nCtx up to [VLM_MAX_CTX].
          */
-        private fun vlmContextSize(vision: GgufVisionConfig?): Int {
+        private fun vlmContextSize(context: android.content.Context, vision: GgufVisionConfig?): Int {
             val needed = (vision?.tokenCount ?: 0) + VLM_CTX_HEADROOM
             var ctx = VLM_MIN_CTX
             while (ctx < needed) ctx *= 2
-            return ctx
+            val preferred = GenConfig.int(context, "nCtx").coerceIn(VLM_MIN_CTX, VLM_MAX_CTX)
+            return maxOf(ctx, preferred)
         }
     }
 }
