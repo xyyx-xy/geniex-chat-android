@@ -486,7 +486,6 @@ object ApiServer {
         else req.optJSONArray("tools")?.takeIf { it.length() > 0 }
         val vlmMessages = ArrayList<VlmChatMessage>()
         val tempFiles = ArrayList<java.io.File>()
-        var lastUser: VlmChatMessage? = null
         for (i in 0 until messagesJson.length()) {
             val m = messagesJson.optJSONObject(i) ?: continue
             val role = m.optString("role", "user").let { if (it == "developer") "system" else it }
@@ -534,7 +533,6 @@ object ApiServer {
                 toolName = m.optString("name").takeIf { it.isNotBlank() },
             )
             vlmMessages.add(msg)
-            if (role == "user") lastUser = msg
         }
         if (vlmMessages.isEmpty()) throw IllegalStateException("empty messages")
 
@@ -544,8 +542,11 @@ object ApiServer {
             vlm.applyChatTemplate(finalMessages.toTypedArray(), null, thinking)
         }.getOrThrow()
         val withMedia =
-            if (tempFiles.isNotEmpty() && lastUser != null) {
-                vlm.injectMediaPathsToConfig(arrayOf(lastUser), cfg)
+            if (tempFiles.isNotEmpty()) {
+                // 会话里可能有多张历史图片：模板会给每张图一个占位符，
+                // 只注册最后一条用户消息会导致占位符和图片数量不一致，
+                // 生成随即失败（OpenCode 表现为 stream ended without finish_reason）。
+                vlm.injectMediaPathsToConfig(finalMessages.toTypedArray(), cfg)
             } else {
                 // 纯文本请求（图片轮之后的追问）没有媒体路径可注入。
                 cfg
