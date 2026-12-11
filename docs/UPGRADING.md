@@ -62,3 +62,4 @@ implementation("com.qualcomm.qti:geniex-android:0.12.0")
 4. 发一条 `/v1/chat/completions`（stream=false）
 5. 导入视觉模型时同时选中主模型 + `mmproj*.gguf`（文件选择器支持多选），加载后列表会带「视觉」标记；再用 `image_url` base64 测一次
 6. 没加载视觉模型时发图片应返回 HTTP 400 `image_not_supported`，而不是静默丢图
+7. VLM 路径也支持 tools：工具定义注入 system prompt，输出按文本 `<tool_call>` 解析；`runVlm` 里把 `tools != null` 传给 `emitChat`，不要用 GenieX 原生 tools 通道

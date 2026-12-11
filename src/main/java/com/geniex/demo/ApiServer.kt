@@ -288,15 +288,18 @@ object ApiServer {
         }
     }
 
+    /** 工具定义以文本形式注入 system prompt，避免 GenieX 原生 tools 通道吞 token。 */
+    private fun toolInstruction(tools: JSONArray): String = buildString {
+        append("You can call the following tools. Definitions (JSON):\n")
+        append(tools.toString())
+        append("\n\nTo call a tool, reply with only this block and no other text:\n")
+        append("<tool_call>\n{\"name\": \"<tool name>\", \"arguments\": {<arguments>}}\n</tool_call>\n")
+        append("You may emit several <tool_call> blocks. Do not invent tool results; wait for them.")
+    }
+
     /** 把 OpenAI tools 定义注入 system prompt，输出走文本化的 <tool_call> 格式。 */
     private fun injectTools(messages: ArrayList<ChatMessage>, tools: JSONArray): ArrayList<ChatMessage> {
-        val instruction = buildString {
-            append("You can call the following tools. Definitions (JSON):\n")
-            append(tools.toString())
-            append("\n\nTo call a tool, reply with only this block and no other text:\n")
-            append("<tool_call>\n{\"name\": \"<tool name>\", \"arguments\": {<arguments>}}\n</tool_call>\n")
-            append("You may emit several <tool_call> blocks. Do not invent tool results; wait for them.")
-        }
+        val instruction = toolInstruction(tools)
         val idx = messages.indexOfFirst { it.role == "system" }
         return if (idx >= 0) {
             val m = messages[idx]
@@ -313,6 +316,40 @@ object ApiServer {
         } else {
             ArrayList<ChatMessage>().apply {
                 add(ChatMessage(role = "system", content = instruction))
+                addAll(messages)
+            }
+        }
+    }
+
+    /** Same as [injectTools], for the VLM message type. */
+    private fun injectToolsVlm(
+        messages: ArrayList<VlmChatMessage>,
+        tools: JSONArray,
+    ): ArrayList<VlmChatMessage> {
+        val instruction = toolInstruction(tools)
+        val idx = messages.indexOfFirst { it.role == "system" }
+        return if (idx >= 0) {
+            val m = messages[idx]
+            val contents = ArrayList(m.contents)
+            contents.add(VlmContent("text", instruction))
+            ArrayList(messages).apply {
+                this[idx] = VlmChatMessage(
+                    role = m.role,
+                    contents = contents,
+                    toolCalls = m.toolCalls,
+                    toolCallId = m.toolCallId,
+                    toolName = m.toolName,
+                    reasoningContent = m.reasoningContent,
+                )
+            }
+        } else {
+            ArrayList<VlmChatMessage>().apply {
+                add(
+                    VlmChatMessage(
+                        role = "system",
+                        contents = listOf(VlmContent("text", instruction)),
+                    )
+                )
                 addAll(messages)
             }
         }
@@ -444,12 +481,15 @@ object ApiServer {
     ) {
         val vlm = LlmRuntime.vlm ?: return
         val messagesJson = req.optJSONArray("messages") ?: JSONArray()
+        // 视觉路径同样走文本化工具调用，和纯文本模型保持一致。
+        val tools = if (req.optString("tool_choice") == "none") null
+        else req.optJSONArray("tools")?.takeIf { it.length() > 0 }
         val vlmMessages = ArrayList<VlmChatMessage>()
         val tempFiles = ArrayList<java.io.File>()
         var lastUser: VlmChatMessage? = null
         for (i in 0 until messagesJson.length()) {
             val m = messagesJson.optJSONObject(i) ?: continue
-            val role = m.optString("role", "user")
+            val role = m.optString("role", "user").let { if (it == "developer") "system" else it }
             val contents = ArrayList<VlmContent>()
             val content = m.opt("content")
             if (content is String) {
@@ -470,15 +510,38 @@ object ApiServer {
                     }
                 }
             }
-            val msg = VlmChatMessage(role = role, contents = contents)
+            val calls = ArrayList<ToolCall>()
+            m.optJSONArray("tool_calls")?.let { arr ->
+                for (j in 0 until arr.length()) {
+                    val c = arr.optJSONObject(j) ?: continue
+                    val fn = c.optJSONObject("function")
+                    val name = fn?.optString("name").orEmpty()
+                    if (name.isBlank()) continue
+                    calls.add(
+                        ToolCall(
+                            id = c.optString("id").ifBlank { newCallId() },
+                            name = name,
+                            arguments = argumentsText(fn?.opt("arguments")),
+                        )
+                    )
+                }
+            }
+            val msg = VlmChatMessage(
+                role = role,
+                contents = contents,
+                toolCalls = calls,
+                toolCallId = m.optString("tool_call_id").takeIf { it.isNotBlank() },
+                toolName = m.optString("name").takeIf { it.isNotBlank() },
+            )
             vlmMessages.add(msg)
             if (role == "user") lastUser = msg
         }
         if (vlmMessages.isEmpty()) throw IllegalStateException("empty messages")
 
+        val finalMessages = if (tools != null) injectToolsVlm(vlmMessages, tools) else vlmMessages
         runCatching { runBlocking { vlm.reset() } }
         val template = runBlocking {
-            vlm.applyChatTemplate(vlmMessages.toTypedArray(), null, thinking)
+            vlm.applyChatTemplate(finalMessages.toTypedArray(), null, thinking)
         }.getOrThrow()
         val withMedia =
             if (tempFiles.isNotEmpty() && lastUser != null) {
@@ -490,7 +553,7 @@ object ApiServer {
 
         try {
             emitChat(
-                stream, out, false, thinking, modelId(req),
+                stream, out, tools != null, thinking, modelId(req),
                 estimateTokens(template.formattedText), includeUsage(req),
             ) { onToken ->
                 var profile: ProfilingData? = null
